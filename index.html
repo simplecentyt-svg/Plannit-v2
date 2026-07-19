@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Plannit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1E8D6; --paper-2:#EADFC7; --ink:#2B2118; --ink-soft:#6B5D4C;
+    --wine:#7B2D3E; --wine-dark:#5E1F2D; --sage:#7C8A5C;
+    --butter:#E8B84B; --butter-soft:#F6E2AE; --line:#D8CBB0; --white:#FBF8F1;
+    --red:#B23A2E; --green:#4C7A3F;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: radial-gradient(circle at 20% 0%, #EFE3CB 0%, #E4D6B8 100%);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:32px 16px; font-family:'Inter', sans-serif; color:var(--ink);
+  }
+  .frame{
+    width:100%; max-width:420px; background:var(--paper); border-radius:22px;
+    box-shadow:0 30px 60px -20px rgba(43,33,24,0.35), 0 0 0 1px rgba(43,33,24,0.06);
+    overflow:hidden; position:relative;
+  }
+  .frame::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:6px;
+    background:repeating-linear-gradient(90deg, var(--wine) 0 14px, transparent 14px 22px);
+    opacity:0.55;
+  }
+  header.top{ padding:22px 22px 8px; }
+  .wordmark{ font-family:'Fraunces', serif; font-weight:600; font-size:22px; letter-spacing:-0.02em; color:var(--wine-dark); }
+  .wordmark span{ color: var(--butter); text-shadow: -1px 0 var(--wine-dark); }
+
+  nav.tabs{ display:flex; margin:14px 22px 10px; background:var(--paper-2); border-radius:12px; padding:4px; gap:4px; }
+  nav.tabs button{ flex:1; border:none; background:transparent; padding:9px 4px; font-family:'Inter'; font-weight:600; font-size:12.5px; color:var(--ink-soft); border-radius:9px; cursor:pointer; transition:all .18s ease; }
+  nav.tabs button.active{ background:var(--white); color:var(--wine-dark); box-shadow:0 2px 6px rgba(43,33,24,0.12); }
+
+  #hostGate{ margin:0 22px 16px; }
+  .gate-row{ display:flex; gap:14px; justify-content:flex-end; flex-wrap:wrap; }
+  .link-btn{ background:none; border:none; color:var(--ink-soft); font-size:11.5px; font-weight:600; cursor:pointer; text-decoration:underline; }
+  #newEventForm, #hostGateForm{ display:none; text-align:left; border:1px solid var(--line); background:var(--white); border-radius:10px; padding:12px; margin-top:8px; }
+  #newEventForm input, #hostGateForm input{ margin-bottom:8px; }
+  .gate-hint{ font-size:10.5px; color:var(--ink-soft); }
+  .gate-error{ font-size:10.5px; color:var(--red); margin-top:4px; display:none; }
+
+  main{ padding:2px 22px 26px; }
+  .screen{ display:none; animation:fade .25s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  .eyebrow{ font-family:'Space Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--wine); margin-bottom:6px; }
+  h1{ font-family:'Fraunces', serif; font-weight:600; font-size:24px; line-height:1.15; margin-bottom:4px; }
+  .sub{ font-size:13px; color:var(--ink-soft); margin-bottom:16px; line-height:1.5;}
+  .sub b{ color:var(--ink); }
+
+  label.field-label{ display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:7px; margin-top:16px; }
+  input[type=text], input[type=date]{ width:100%; border:1px solid var(--line); background:var(--white); border-radius:10px; padding:12px 13px; font-family:'Inter'; font-size:14px; color:var(--ink); }
+  input[type=text]::placeholder{ color:#B3A48E; }
+
+  .place-row{ display:flex; align-items:center; gap:10px; border:1px solid var(--line); background:var(--white); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .place-row input[type=text]{ border:none; padding:0; flex:1; }
+  .place-emoji{ font-size:16px; }
+  .place-remove{ background:none; border:none; color:var(--ink-soft); font-size:17px; line-height:1; cursor:pointer; padding:0 2px; flex-shrink:0; }
+  .place-remove:hover{ color:var(--red); }
+
+  .btn-primary{ width:100%; background:var(--wine); color:var(--white); border:none; border-radius:12px; padding:14px; font-family:'Inter'; font-weight:700; font-size:14px; margin-top:22px; cursor:pointer; box-shadow:0 8px 16px -6px rgba(123,45,62,0.5); }
+  .btn-ghost{ width:100%; background:transparent; border:1px dashed var(--line); color:var(--ink-soft); border-radius:12px; padding:10px; font-size:12.5px; margin-top:8px; cursor:pointer; font-weight:600; }
+  .link-preview{ margin-top:14px; border:1px solid var(--line); background:var(--paper-2); border-radius:10px; padding:10px 12px; display:flex; align-items:center; gap:8px; font-family:'Space Mono', monospace; font-size:11.5px; color:var(--wine-dark); }
+  .save-confirm{ color:var(--green); font-size:12.5px; margin-top:10px; text-align:center; display:none; }
+
+  .cal-head{ display:flex; justify-content:space-between; align-items:center; margin:4px 0 10px; }
+  .cal-nav{ background:var(--white); border:1px solid var(--line); width:26px; height:26px; border-radius:8px; font-size:14px; color:var(--wine-dark); cursor:pointer; }
+  .cal-title{ font-family:'Fraunces', serif; font-weight:600; font-size:14.5px; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .cal-dow{ text-align:center; font-size:9px; font-weight:700; color:var(--ink-soft); text-transform:uppercase; padding-bottom:3px; }
+  .cal-cell{ aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:9px; font-size:12px; font-weight:600; cursor:pointer; position:relative; border:1.5px solid transparent; background:var(--white); color:var(--ink); transition:all .12s; }
+  .cal-cell.empty{ visibility:hidden; cursor:default; }
+  .cal-cell.weekend{ background:var(--butter-soft); }
+  .cal-cell.past{ opacity:0.28; cursor:default; pointer-events:none; }
+  .cal-cell.candidate{ border-color:var(--wine); }
+  .cal-cell.candidate::after{ content:'✺'; position:absolute; top:-5px; right:-3px; font-size:8px; color:var(--wine); }
+  .cal-cell.disabled-guest{ opacity:0.3; cursor:default; pointer-events:none; background:var(--paper-2); }
+  .cal-cell.cant{ background:var(--red); color:var(--white); border-color:var(--red); }
+  .cal-cell.pref{ background:var(--green); color:var(--white); border-color:var(--green); }
+  .cal-cell.res-pref{ background:var(--green); color:var(--white); }
+  .cal-cell.res-cant{ background:var(--red); color:var(--white); }
+  .cal-grid.locked .cal-cell{ cursor:default; }
+  .count-badge{ position:absolute; bottom:-4px; right:-3px; font-size:7px; background:var(--wine); color:var(--white); border-radius:50%; width:13px; height:13px; display:flex; align-items:center; justify-content:center; font-family:'Space Mono', monospace; }
+
+  .legend{ display:flex; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .legend-item{ display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--ink-soft); }
+  .dot{ width:9px; height:9px; border-radius:3px; flex-shrink:0; }
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{ border:1px solid var(--line); background:var(--white); border-radius:20px; padding:8px 13px; font-size:12.5px; font-weight:500; cursor:pointer; color:var(--ink-soft); transition:all .15s; }
+  .chip.on{ background:var(--wine); border-color:var(--wine); color:var(--white); }
+  .time-toggle{ display:flex; gap:8px; margin-top:8px; }
+  .time-toggle .chip{ flex:1; text-align:center; }
+
+  .period-row{ display:flex; gap:8px; }
+  .period-row > div{ flex:1; }
+  .period-row label{ font-size:10px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; display:block; }
+
+  .badge-best{ display:inline-flex; align-items:center; gap:5px; background:var(--butter); color:var(--wine-dark); font-size:10px; font-weight:700; letter-spacing:0.04em; padding:3px 9px; border-radius:20px; text-transform:uppercase; margin-bottom:8px; }
+  .divider{ border:none; border-top:1px dashed var(--line); margin:22px 0 16px; }
+
+  .live-indicator{ display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ink-soft); margin-bottom:14px; }
+  .live-dot{ width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%{opacity:1;} 50%{opacity:.25;} 100%{opacity:1;} }
+
+  .leading-pick{ display:none; background:var(--butter-soft); border:1px solid var(--butter); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .lp-title{ font-family:'Space Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--wine-dark); font-weight:700; margin-bottom:3px; }
+  .lp-date{ font-family:'Fraunces', serif; font-weight:600; font-size:16px; }
+  .lp-names{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
+
+  #dateDetail{ margin-top:10px; font-size:12.5px; color:var(--ink-soft); min-height:18px; }
+
+  .empty-state{ font-size:12.5px; color:var(--ink-soft); text-align:center; padding:20px 10px; border:1px dashed var(--line); border-radius:10px; }
+
+  .vote-row{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .vote-main{ flex:1; min-width:0; }
+  .vote-head{ display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:5px; }
+  .vote-head .vname{ display:flex; align-items:center; gap:7px; }
+  .vote-head .vcount{ font-family:'Space Mono', monospace; font-size:11px; color:var(--ink-soft); font-weight:400;}
+  .vote-track{ background:var(--paper-2); border-radius:8px; height:10px; overflow:hidden; }
+  .vote-fill{ height:100%; background:var(--wine); border-radius:8px; transition:width .4s ease; }
+  .vote-names{ font-size:11px; color:var(--ink-soft); margin-top:5px; }
+  .vote-btn{ width:28px; height:28px; flex-shrink:0; border:2px solid var(--line); background:var(--white); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; color:var(--white); font-size:13px; font-weight:700; }
+  .vote-btn.radio{ border-radius:50%; }
+  .vote-btn.checkbox{ border-radius:8px; }
+  .vote-btn.checked{ background:var(--wine); border-color:var(--wine); }
+  .vote-btn:active{ transform:scale(0.9); }
+  .tap-hint{ font-size:10px; color:#B3A48E; text-align:center; margin-top:2px; margin-bottom:14px;}
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <header class="top">
+    <div class="wordmark">plann<span>i</span>t</div>
+  </header>
+
+  <nav class="tabs" id="tabsNav">
+    <button class="active" data-screen="respond">Guest</button>
+    <button data-screen="results">Results</button>
+  </nav>
+
+  <div id="hostGate">
+    <div class="gate-row">
+      <button class="link-btn" id="newEventBtn">+ New event</button>
+      <button class="link-btn" id="hostLoginToggle">🔒 Host login</button>
+    </div>
+    <div id="newEventForm">
+      <label class="field-label" style="margin-top:0;">Set a password for this event</label>
+      <input type="text" id="newEventPassword" placeholder="Choose a password">
+      <button class="btn-primary" id="createEventBtn" style="margin-top:0;">Create event &amp; continue</button>
+    </div>
+    <div id="hostGateForm">
+      <input type="text" id="hostPasscode" placeholder="Enter host password">
+      <button class="btn-primary" id="hostUnlockBtn" style="margin-top:0;">Unlock host view</button>
+      <div class="gate-error" id="gateError">Incorrect password — try again.</div>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- HOST -->
+    <section class="screen" id="create">
+      <div class="eyebrow">New gathering</div>
+      <h1>Set the invite</h1>
+      <div class="sub">One link. No accounts. Guests just tap and go.</div>
+
+      <label class="field-label">What's the occasion</label>
+      <input type="text" id="occasionInput" placeholder="e.g. Sarah's Birthday Dinner">
+
+      <label class="field-label">Which meal(s)? (pick any that apply)</label>
+      <div class="chip-row" id="mealRow">
+        <div class="chip" data-meal="Breakfast">🍳 Breakfast</div>
+        <div class="chip" data-meal="Lunch">🥪 Lunch</div>
+        <div class="chip" data-meal="Dinner">🍽️ Dinner</div>
+      </div>
+
+      <label class="field-label">How should dates work?</label>
+      <div class="chip-row" id="dateModeRow">
+        <div class="chip on" data-mode="specific">Specific dates</div>
+        <div class="chip" data-mode="weekend">Weekends only</div>
+        <div class="chip" data-mode="weekday">Weekdays only</div>
+        <div class="chip" data-mode="open">Guests suggest</div>
+      </div>
+
+      <div id="specificSubWrap" style="margin-top:10px;">
+        <div class="chip-row" id="specificSubRow">
+          <div class="chip on" data-sub="individual">Tap individual dates</div>
+          <div class="chip" data-sub="range">Choose a date range</div>
+          <div class="chip" data-sub="weekdays">Choose specific weekdays</div>
+        </div>
+
+        <div id="periodInputs" style="display:none; margin-top:10px;">
+          <div class="period-row">
+            <div><label>From</label><input type="date" id="periodFromInput"></div>
+            <div><label>To</label><input type="date" id="periodToInput"></div>
+          </div>
+        </div>
+
+        <div id="weekdayPicker" style="display:none; margin-top:10px;">
+          <div class="chip-row" id="weekdayRow">
+            <div class="chip" data-dow="1">Mon</div>
+            <div class="chip" data-dow="2">Tue</div>
+            <div class="chip" data-dow="3">Wed</div>
+            <div class="chip" data-dow="4">Thu</div>
+            <div class="chip" data-dow="5">Fri</div>
+            <div class="chip" data-dow="6">Sat</div>
+            <div class="chip" data-dow="0">Sun</div>
+          </div>
+          <div class="period-row" style="margin-top:10px;">
+            <div><label>From (optional)</label><input type="date" id="wkFromInput"></div>
+            <div><label>To (optional)</label><input type="date" id="wkToInput"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub" id="dateModeNote" style="margin-top:10px; margin-bottom:0;"></div>
+
+      <div id="hostCalWrap" style="margin-top:10px;">
+        <div id="hostCal"></div>
+      </div>
+
+      <label class="field-label">Places guests will vote on</label>
+      <div id="placeList"></div>
+      <button class="btn-ghost" id="addPlaceBtn">+ Add another place</button>
+
+      <label class="field-label">How can guests vote?</label>
+      <div class="chip-row" id="pollModeRow">
+        <div class="chip on" data-mode="single">Single choice</div>
+        <div class="chip" data-mode="multiple">Multiple choice</div>
+      </div>
+
+      <button class="btn-primary">Create link &amp; send invite</button>
+      <div class="link-preview">🔗 <span id="linkPreviewText">plannit.app/your-event-link</span></div>
+    </section>
+
+    <!-- GUEST -->
+    <section class="screen active" id="respond">
+      <div class="eyebrow" id="guestEyebrow">You're invited</div>
+      <h1>When are you free?</h1>
+
+      <label class="field-label">Your name</label>
+      <input type="text" placeholder="e.g. Jamie" id="guestNameInput">
+
+      <div id="guestMealWrap" style="display:none; margin-top:14px;">
+        <label class="field-label" style="margin-top:0;">Which meal(s) work for you?</label>
+        <div class="chip-row" id="guestMealRow"></div>
+      </div>
+
+      <div class="sub" style="margin-top:14px;">Tap a highlighted date once for <b style="color:var(--red)">can't make it</b>, twice for <b style="color:var(--green)">prefer this one</b>.</div>
+
+      <div id="guestCal"></div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="dot" style="background:var(--white); border:1.5px solid var(--wine)"></div>Proposed</div>
+        <div class="legend-item"><div class="dot" style="background:var(--green)"></div>Preferred</div>
+        <div class="legend-item"><div class="dot" style="background:var(--red)"></div>Can't do</div>
+        <div class="legend-item"><div class="dot" style="background:var(--paper-2)"></div>Not an option</div>
+      </div>
+
+      <hr class="divider">
+      <div class="eyebrow">Where to eat — tap the button to vote</div>
+      <div id="votesGuest"></div>
+      <div class="tap-hint">one vote per option · tap again to remove it</div>
+
+      <button class="btn-primary" id="saveBtn">Save my availability</button>
+      <div class="save-confirm" id="saveConfirm"></div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="screen" id="results">
+      <div class="eyebrow" id="resultsEyebrow">Live results</div>
+      <h1>Availability</h1>
+      <div class="live-indicator"><span class="live-dot"></span>Updates instantly as replies come in</div>
+
+      <div class="leading-pick" id="leadingPick"></div>
+
+      <div id="resultsCal"></div>
+      <div id="dateDetail">Tap a date to see who's free.</div>
+
+      <hr class="divider">
+
+      <div class="eyebrow">Where to eat</div>
+      <div id="votesResults"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // ---------- tabs ----------
+  function wireTabButton(btn){
+    btn.addEventListener('click', ()=> switchTab(btn.dataset.screen));
+  }
+  function switchTab(screenId){
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    const btn = document.querySelector(`[data-screen="${screenId}"]`);
+    if(btn) btn.classList.add('active');
+    document.getElementById(screenId).classList.add('active');
+  }
+  document.querySelectorAll('nav.tabs button').forEach(wireTabButton);
+
+  // ---------- host access: create event / login ----------
+  let hostPassword = null;
+
+  document.getElementById('newEventBtn').addEventListener('click', ()=>{
+    document.getElementById('hostGateForm').style.display = 'none';
+    const form = document.getElementById('newEventForm');
+    form.style.display = form.style.display === 'block' ? 'none' : 'block';
+  });
+  document.getElementById('hostLoginToggle').addEventListener('click', ()=>{
+    document.getElementById('newEventForm').style.display = 'none';
+    const form = document.getElementById('hostGateForm');
+    form.style.display = form.style.display === 'block' ? 'none' : 'block';
+  });
+  document.getElementById('createEventBtn').addEventListener('click', ()=>{
+    const val = document.getElementById('newEventPassword').value.trim();
+    if(!val) return;
+    if(hostPassword !== null && !confirm('This clears the current event and starts a new one. Continue?')) return;
+    hostPassword = val;
+    document.getElementById('newEventPassword').value = '';
+    resetEventState();
+    unlockHostTab();
+    document.getElementById('newEventForm').style.display = 'none';
+  });
+  document.getElementById('hostUnlockBtn').addEventListener('click', ()=>{
+    const val = document.getElementById('hostPasscode').value.trim();
+    if(hostPassword !== null && val === hostPassword){
+      unlockHostTab();
+      document.getElementById('hostGateForm').style.display = 'none';
+      document.getElementById('gateError').style.display = 'none';
+      document.getElementById('hostPasscode').value = '';
+    } else {
+      document.getElementById('gateError').style.display = 'block';
+    }
+  });
+  function unlockHostTab(){
+    const nav = document.getElementById('tabsNav');
+    if(!document.querySelector('[data-screen="create"]')){
+      const btn = document.createElement('button');
+      btn.textContent = 'Host';
+      btn.dataset.screen = 'create';
+      nav.insertBefore(btn, nav.firstChild);
+      wireTabButton(btn);
+    }
+    switchTab('create');
+  }
+
+  // ---------- shared date helpers ----------
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DOW_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const TODAY = new Date(2026,6,15);
+  const pad = n => n<10 ? '0'+n : ''+n;
+  const dateKey = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+  const fmtDateLabel = key => {
+    const [y,m,d] = key.split('-').map(Number);
+    const dow = new Date(y,m-1,d).getDay();
+    return `${DOW_SHORT[dow]} ${MONTHS[m-1].slice(0,3)} ${d}`;
+  };
+
+  // ---------- event state ----------
+  let dateMode = 'specific';
+  let specificSubMode = 'individual';
+  let selectedWeekdays = new Set();
+  let candidateDates = new Set();
+  let mealOptions = new Set();
+  let places = [];
+  let placeIdCounter = 1;
+  let guestSubmissions = []; // {name, responses:{key:'pref'|'cant'}, meals:Set, votes:Set(placeIds)}
+
+  let draftResponses = {};
+  let draftMeals = new Set();
+  let draftVotes = new Set();
+  let pollMode = 'single';
+
+  let hostView = { year:2026, month:6 };
+  let guestView = { year:2026, month:6 };
+  let resultsView = { year:2026, month:6 };
+
+  function isCandidate(key, dow){
+    if(dateMode==='specific') return candidateDates.has(key);
+    if(dateMode==='weekend') return dow===0 || dow===6;
+    if(dateMode==='weekday') return dow>=1 && dow<=5;
+    if(dateMode==='open') return true;
+  }
+
+  function recomputeSpecificCandidates(){
+    if(specificSubMode==='individual') return;
+    candidateDates = new Set();
+    if(specificSubMode==='range'){
+      const fromVal = document.getElementById('periodFromInput').value;
+      const toVal = document.getElementById('periodToInput').value;
+      if(!fromVal || !toVal) return;
+      let d = new Date(fromVal+'T00:00:00');
+      const end = new Date(toVal+'T00:00:00');
+      while(d<=end){
+        candidateDates.add(dateKey(d.getFullYear(), d.getMonth(), d.getDate()));
+        d.setDate(d.getDate()+1);
+      }
+    } else if(specificSubMode==='weekdays'){
+      if(selectedWeekdays.size===0) return;
+      const fromVal = document.getElementById('wkFromInput').value;
+      const toVal = document.getElementById('wkToInput').value;
+      const start = fromVal ? new Date(fromVal+'T00:00:00') : new Date(TODAY);
+      const end = toVal ? new Date(toVal+'T00:00:00') : new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()+56);
+      let d = new Date(start);
+      while(d<=end){
+        if(selectedWeekdays.has(d.getDay())){
+          candidateDates.add(dateKey(d.getFullYear(), d.getMonth(), d.getDate()));
+        }
+        d.setDate(d.getDate()+1);
+      }
+    }
+  }
+
+  function renderCalendar(containerId, state, mode){
+    const el = document.getElementById(containerId);
+    const y = state.year, m = state.month;
+    const firstDow = new Date(y,m,1).getDay();
+    const daysInMonth = new Date(y,m+1,0).getDate();
+    const locked = (mode==='host') && (dateMode!=='specific' || specificSubMode!=='individual');
+
+    let html = `<div class="cal-head">
+      <button class="cal-nav" data-dir="-1">‹</button>
+      <div class="cal-title">${MONTHS[m]} ${y}</div>
+      <button class="cal-nav" data-dir="1">›</button>
+    </div><div class="cal-grid${locked?' locked':''}">`;
+    ['S','M','T','W','T','F','S'].forEach(d => html += `<div class="cal-dow">${d}</div>`);
+    for(let i=0;i<firstDow;i++) html += `<div class="cal-cell empty"></div>`;
+
+    for(let d=1; d<=daysInMonth; d++){
+      const key = dateKey(y,m,d);
+      const dow = new Date(y,m,d).getDay();
+      const isWeekend = dow===0 || dow===6;
+      const isPast = new Date(y,m,d) < TODAY;
+      const candidate = isCandidate(key, dow);
+      let cls = 'cal-cell';
+      if(isWeekend) cls += ' weekend';
+      if(isPast) cls += ' past';
+
+      if(mode==='host'){
+        if(candidate) cls += ' candidate';
+      } else {
+        if(candidate){
+          const r = draftResponses[key];
+          if(r==='cant') cls += ' cant';
+          if(r==='pref') cls += ' pref';
+          if(!r) cls += ' candidate';
+        } else {
+          cls += ' disabled-guest';
+        }
+      }
+      html += `<div class="${cls}" data-key="${key}" data-dow="${dow}">${d}</div>`;
+    }
+    el.innerHTML = html;
+
+    el.querySelectorAll('.cal-nav').forEach(btn=>{
+      btn.onclick = ()=>{
+        state.month += parseInt(btn.dataset.dir);
+        if(state.month < 0){ state.month = 11; state.year--; }
+        if(state.month > 11){ state.month = 0; state.year++; }
+        renderCalendar(containerId, state, mode);
+      };
+    });
+
+    el.querySelectorAll('.cal-cell:not(.empty):not(.past)').forEach(cell=>{
+      cell.onclick = ()=>{
+        const key = cell.dataset.key;
+        if(mode==='host'){
+          if(!(dateMode==='specific' && specificSubMode==='individual')) return;
+          candidateDates.has(key) ? candidateDates.delete(key) : candidateDates.add(key);
+          renderCalendar(containerId, state, mode);
+        } else {
+          const dow = parseInt(cell.dataset.dow);
+          if(!isCandidate(key, dow)) return;
+          const cur = draftResponses[key];
+          if(!cur) draftResponses[key] = 'cant';
+          else if(cur==='cant') draftResponses[key] = 'pref';
+          else delete draftResponses[key];
+          renderCalendar(containerId, state, mode);
+        }
+      };
+    });
+  }
+
+  function updateDateModeNote(){
+    let text = '';
+    if(dateMode==='weekend') text = "Every Saturday and Sunday is fair game — guests pick whichever weekend suits them.";
+    else if(dateMode==='weekday') text = "Any weekday works — guests choose the day that suits them.";
+    else if(dateMode==='open') text = "No shortlist — guests browse freely and flag whatever days work for them.";
+    else if(specificSubMode==='individual') text = "Browse the year and tap any dates that could work — guests will only vote on these.";
+    else if(specificSubMode==='range') text = "Pick a start and end date — every day in between becomes an option for guests.";
+    else if(specificSubMode==='weekdays') text = "Pick which weekdays work, optionally within a period — matching dates become options for guests.";
+    document.getElementById('dateModeNote').textContent = text;
+  }
+
+  function updateHostModeUI(){
+    const isSpecific = dateMode==='specific';
+    document.getElementById('specificSubWrap').style.display = isSpecific ? 'block' : 'none';
+    document.getElementById('periodInputs').style.display = (isSpecific && specificSubMode==='range') ? 'block' : 'none';
+    document.getElementById('weekdayPicker').style.display = (isSpecific && specificSubMode==='weekdays') ? 'block' : 'none';
+    updateDateModeNote();
+  }
+
+  document.querySelectorAll('#dateModeRow .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#dateModeRow .chip').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');
+      dateMode = c.dataset.mode;
+      updateHostModeUI();
+      renderCalendar('hostCal', hostView, 'host');
+      renderCalendar('guestCal', guestView, 'guest');
+    });
+  });
+
+  document.querySelectorAll('#specificSubRow .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#specificSubRow .chip').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');
+      specificSubMode = c.dataset.sub;
+      updateHostModeUI();
+      recomputeSpecificCandidates();
+      renderCalendar('hostCal', hostView, 'host');
+      renderCalendar('guestCal', guestView, 'guest');
+    });
+  });
+
+  document.querySelectorAll('#weekdayRow .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      c.classList.toggle('on');
+      const dow = parseInt(c.dataset.dow);
+      if(c.classList.contains('on')) selectedWeekdays.add(dow); else selectedWeekdays.delete(dow);
+      recomputeSpecificCandidates();
+      renderCalendar('hostCal', hostView, 'host');
+      renderCalendar('guestCal', guestView, 'guest');
+    });
+  });
+
+  ['periodFromInput','periodToInput','wkFromInput','wkToInput'].forEach(id=>{
+    document.getElementById(id).addEventListener('change', ()=>{
+      recomputeSpecificCandidates();
+      renderCalendar('hostCal', hostView, 'host');
+      renderCalendar('guestCal', guestView, 'guest');
+    });
+  });
+
+  // ---------- meal type (host: multi-select; guest: choose among host's options) ----------
+  document.querySelectorAll('#mealRow .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      c.classList.toggle('on');
+      const meal = c.dataset.meal;
+      if(c.classList.contains('on')) mealOptions.add(meal); else mealOptions.delete(meal);
+      updateHeaders();
+      renderGuestMealRow();
+    });
+  });
+
+  function renderGuestMealRow(){
+    const wrap = document.getElementById('guestMealWrap');
+    const row = document.getElementById('guestMealRow');
+    if(mealOptions.size <= 1){
+      wrap.style.display = 'none';
+      draftMeals = new Set(mealOptions);
+      return;
+    }
+    wrap.style.display = 'block';
+    const order = ['Breakfast','Lunch','Dinner'];
+    row.innerHTML = order.filter(m=>mealOptions.has(m)).map(m=>
+      `<div class="chip${draftMeals.has(m)?' on':''}" data-meal="${m}">${m}</div>`
+    ).join('');
+    row.querySelectorAll('.chip').forEach(c=>{
+      c.addEventListener('click', ()=>{
+        c.classList.toggle('on');
+        const m = c.dataset.meal;
+        if(c.classList.contains('on')) draftMeals.add(m); else draftMeals.delete(m);
+      });
+    });
+  }
+
+  function mealLabel(){
+    const order = ['Breakfast','Lunch','Dinner'];
+    return order.filter(m=>mealOptions.has(m)).join(' & ');
+  }
+
+  function slugify(s){
+    return s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+  }
+  function updateHeaders(){
+    const occasion = document.getElementById('occasionInput').value.trim();
+    const parts = [];
+    const ml = mealLabel();
+    if(ml) parts.push(ml);
+    if(occasion) parts.push(occasion);
+    const label = parts.length ? parts.join(' · ') : "You're invited";
+    document.getElementById('guestEyebrow').textContent = label;
+    document.getElementById('resultsEyebrow').textContent = parts.length ? parts.join(' · ') : 'Live results';
+    document.getElementById('linkPreviewText').textContent = occasion ? `plannit.app/${slugify(occasion)}` : 'plannit.app/your-event-link';
+  }
+  document.getElementById('occasionInput').addEventListener('input', updateHeaders);
+
+  // ---------- host: editable place list ----------
+  function renderPlaceList(){
+    const list = document.getElementById('placeList');
+    if(places.length===0){
+      list.innerHTML = `<div class="empty-state">No places added yet.</div>`;
+      return;
+    }
+    list.innerHTML = places.map(p=>`
+      <div class="place-row" data-id="${p.id}">
+        <span class="place-emoji">${p.emoji}</span>
+        <input type="text" value="${p.name}" placeholder="Place name">
+        <button class="place-remove" type="button" title="Remove">×</button>
+      </div>`).join('');
+    list.querySelectorAll('.place-row').forEach(row=>{
+      const id = parseInt(row.dataset.id);
+      row.querySelector('input').addEventListener('input', e=>{
+        const p = places.find(pl=>pl.id===id);
+        if(p) p.name = e.target.value;
+        renderVotes('votesGuest');
+        renderVotes('votesResults');
+      });
+      row.querySelector('.place-remove').addEventListener('click', ()=>{
+        places = places.filter(pl=>pl.id!==id);
+        draftVotes.delete(id);
+        renderPlaceList();
+        renderVotes('votesGuest');
+        renderVotes('votesResults');
+      });
+    });
+  }
+  document.getElementById('addPlaceBtn').addEventListener('click', ()=>{
+    places.push({ id: placeIdCounter++, emoji:'🍽️', name:'' });
+    renderPlaceList();
+    renderVotes('votesGuest');
+    renderVotes('votesResults');
+    const inputs = document.querySelectorAll('#placeList input');
+    if(inputs.length) inputs[inputs.length-1].focus();
+  });
+
+  // ---------- poll mode + voting (draft, committed on Save) ----------
+  document.querySelectorAll('#pollModeRow .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#pollModeRow .chip').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');
+      pollMode = c.dataset.mode;
+      renderVotes('votesGuest');
+      renderVotes('votesResults');
+    });
+  });
+
+  function toggleVote(id){
+    if(pollMode==='single'){
+      if(draftVotes.has(id)){ draftVotes.delete(id); }
+      else { draftVotes.clear(); draftVotes.add(id); }
+    } else {
+      if(draftVotes.has(id)) draftVotes.delete(id); else draftVotes.add(id);
+    }
+    renderVotes('votesGuest');
+  }
+
+  function tallyVotes(){
+    const totals = {};
+    places.forEach(p => totals[p.id] = { count:0, names:[] });
+    guestSubmissions.forEach(sub=>{
+      sub.votes.forEach(pid=>{
+        if(totals[pid]){ totals[pid].count++; totals[pid].names.push(sub.name); }
+      });
+    });
+    return totals;
+  }
+
+  function renderVotes(containerId){
+    const el = document.getElementById(containerId);
+    if(places.length===0){
+      el.innerHTML = `<div class="empty-state">No places added yet.</div>`;
+      return;
+    }
+    const totals = tallyVotes();
+    const maxCount = Math.max(...places.map(p=>totals[p.id].count));
+    const shape = pollMode==='single' ? 'radio' : 'checkbox';
+    el.innerHTML = places.map(p=>{
+      const t = totals[p.id];
+      const checked = draftVotes.has(p.id);
+      const isTop = containerId==='votesResults' && maxCount>0 && t.count===maxCount;
+      const namesLine = (containerId==='votesResults' && t.names.length) ? `<div class="vote-names">${t.names.join(', ')}</div>` : '';
+      return `
+      <div class="vote-row">
+        <div class="vote-main">
+          ${isTop ? '<div class="badge-best">🏆 Top choice</div>' : ''}
+          <div class="vote-head"><span class="vname">${p.emoji} ${p.name || 'Untitled place'}</span><span class="vcount">${t.count} votes</span></div>
+          <div class="vote-track"><div class="vote-fill" style="width:${maxCount ? t.count/maxCount*100 : 0}%"></div></div>
+          ${namesLine}
+        </div>
+        ${containerId==='votesGuest' ? `<div class="vote-btn ${shape}${checked?' checked':''}" data-id="${p.id}">${checked?'✓':''}</div>` : ''}
+      </div>`;
+    }).join('');
+    if(containerId==='votesGuest'){
+      el.querySelectorAll('.vote-btn').forEach(btn=>{
+        btn.onclick = ()=> toggleVote(parseInt(btn.dataset.id));
+      });
+    }
+  }
+
+  // ---------- results: calendar + leading pick ----------
+  function aggregateDateStats(){
+    const stats = {};
+    guestSubmissions.forEach(sub=>{
+      Object.entries(sub.responses).forEach(([key,status])=>{
+        if(!stats[key]) stats[key] = { pref:[], cant:[] };
+        stats[key][status==='pref'?'pref':'cant'].push(sub.name);
+      });
+    });
+    return stats;
+  }
+
+  function renderResultsCalendar(state){
+    const el = document.getElementById('resultsCal');
+    const stats = aggregateDateStats();
+    const y = state.year, m = state.month;
+    const firstDow = new Date(y,m,1).getDay();
+    const daysInMonth = new Date(y,m+1,0).getDate();
+    let html = `<div class="cal-head">
+      <button class="cal-nav" data-dir="-1">‹</button>
+      <div class="cal-title">${MONTHS[m]} ${y}</div>
+      <button class="cal-nav" data-dir="1">›</button>
+    </div><div class="cal-grid">`;
+    ['S','M','T','W','T','F','S'].forEach(d => html += `<div class="cal-dow">${d}</div>`);
+    for(let i=0;i<firstDow;i++) html += `<div class="cal-cell empty"></div>`;
+    for(let d=1; d<=daysInMonth; d++){
+      const key = dateKey(y,m,d);
+      const dow = new Date(y,m,d).getDay();
+      const isWeekend = dow===0 || dow===6;
+      let cls = 'cal-cell';
+      if(isWeekend) cls += ' weekend';
+      const s = stats[key];
+      let badge = '';
+      if(s){
+        if(s.pref.length>0 && s.pref.length>=s.cant.length){ cls += ' res-pref'; badge = `<span class="count-badge">${s.pref.length}</span>`; }
+        else if(s.cant.length>0){ cls += ' res-cant'; badge = `<span class="count-badge">${s.cant.length}</span>`; }
+      }
+      html += `<div class="${cls}" data-key="${key}">${d}${badge}</div>`;
+    }
+    html += `</div>`;
+    el.innerHTML = html;
+    el.querySelectorAll('.cal-nav').forEach(btn=>{
+      btn.onclick = ()=>{
+        state.month += parseInt(btn.dataset.dir);
+        if(state.month < 0){ state.month = 11; state.year--; }
+        if(state.month > 11){ state.month = 0; state.year++; }
+        renderResultsCalendar(state);
+      };
+    });
+    el.querySelectorAll('.cal-cell:not(.empty)').forEach(cell=>{
+      cell.onclick = ()=>{
+        const key = cell.dataset.key;
+        const s = stats[key];
+        const detail = document.getElementById('dateDetail');
+        if(!s){ detail.textContent = `${fmtDateLabel(key)} — no responses yet.`; return; }
+        const parts = [];
+        if(s.pref.length) parts.push(`Preferred: ${s.pref.join(', ')}`);
+        if(s.cant.length) parts.push(`Can't: ${s.cant.join(', ')}`);
+        detail.textContent = `${fmtDateLabel(key)} — ${parts.join(' · ')}`;
+      };
+    });
+  }
+
+  function renderLeadingPick(){
+    const stats = aggregateDateStats();
+    const el = document.getElementById('leadingPick');
+    const keys = Object.keys(stats).filter(k=>stats[k].pref.length>0);
+    if(keys.length===0){ el.style.display = 'none'; return; }
+    let maxPref = 0;
+    keys.forEach(k=>{ if(stats[k].pref.length>maxPref) maxPref = stats[k].pref.length; });
+    const top = keys.filter(k=>stats[k].pref.length===maxPref).sort();
+    el.style.display = 'block';
+    el.innerHTML = top.map(k=>`
+      <div class="lp-title">✺ Leading pick</div>
+      <div class="lp-date">${fmtDateLabel(k)}</div>
+      <div class="lp-names">Preferred by ${stats[k].pref.join(', ')}</div>
+    `).join('<hr class="divider" style="margin:10px 0;">');
+  }
+
+  // ---------- save & reset draft (lets the next guest use the same device) ----------
+  document.getElementById('saveBtn').addEventListener('click', ()=>{
+    const nameInput = document.getElementById('guestNameInput');
+    const name = nameInput.value.trim() || 'Guest';
+    guestSubmissions.push({
+      name,
+      responses: { ...draftResponses },
+      meals: new Set(draftMeals),
+      votes: new Set(draftVotes)
+    });
+
+    draftResponses = {};
+    draftMeals = new Set(mealOptions.size<=1 ? mealOptions : []);
+    draftVotes = new Set();
+    nameInput.value = '';
+
+    renderCalendar('guestCal', guestView, 'guest');
+    renderGuestMealRow();
+    renderVotes('votesGuest');
+    renderResultsCalendar(resultsView);
+    renderLeadingPick();
+    renderVotes('votesResults');
+
+    const conf = document.getElementById('saveConfirm');
+    conf.textContent = `Thanks, ${name}! Saved — this device is ready for the next guest.`;
+    conf.style.display = 'block';
+  });
+
+  // ---------- full reset for a brand-new event ----------
+  function resetEventState(){
+    dateMode = 'specific'; specificSubMode = 'individual'; selectedWeekdays = new Set(); candidateDates = new Set();
+    mealOptions = new Set();
+    places = []; placeIdCounter = 1;
+    guestSubmissions = [];
+    draftResponses = {}; draftMeals = new Set(); draftVotes = new Set();
+    pollMode = 'single';
+    hostView = { year:2026, month:6 }; guestView = { year:2026, month:6 }; resultsView = { year:2026, month:6 };
+
+    document.getElementById('occasionInput').value = '';
+    document.querySelectorAll('#mealRow .chip').forEach(c=>c.classList.remove('on'));
+    document.querySelectorAll('#dateModeRow .chip').forEach(c=>c.classList.remove('on'));
+    document.querySelector('#dateModeRow .chip[data-mode="specific"]').classList.add('on');
+    document.querySelectorAll('#specificSubRow .chip').forEach(c=>c.classList.remove('on'));
+    document.querySelector('#specificSubRow .chip[data-sub="individual"]').classList.add('on');
+    document.querySelectorAll('#weekdayRow .chip').forEach(c=>c.classList.remove('on'));
+    document.getElementById('periodFromInput').value = '';
+    document.getElementById('periodToInput').value = '';
+    document.getElementById('wkFromInput').value = '';
+    document.getElementById('wkToInput').value = '';
+    document.querySelectorAll('#pollModeRow .chip').forEach(c=>c.classList.remove('on'));
+    document.querySelector('#pollModeRow .chip[data-mode="single"]').classList.add('on');
+    document.getElementById('guestNameInput').value = '';
+    document.getElementById('saveConfirm').style.display = 'none';
+
+    updateHostModeUI();
+    renderCalendar('hostCal', hostView, 'host');
+    renderCalendar('guestCal', guestView, 'guest');
+    renderPlaceList();
+    renderVotes('votesGuest');
+    renderVotes('votesResults');
+    renderGuestMealRow();
+    renderResultsCalendar(resultsView);
+    renderLeadingPick();
+    updateHeaders();
+  }
+
+  // ---------- initial paint ----------
+  updateHostModeUI();
+  renderCalendar('hostCal', hostView, 'host');
+  renderCalendar('guestCal', guestView, 'guest');
+  renderPlaceList();
+  renderVotes('votesGuest');
+  renderVotes('votesResults');
+  renderGuestMealRow();
+  renderResultsCalendar(resultsView);
+  renderLeadingPick();
+  updateHeaders();
+</script>
+
+</body>
+</html>
